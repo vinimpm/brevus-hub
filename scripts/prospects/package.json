@@ -1,0 +1,8 @@
+{
+  "name": "brevus-hub-prospects-import",
+  "private": true,
+  "type": "module",
+  "description": "Carga mensal das bases abertas de leads. Separado do hub para nao levar o DuckDB ao deploy.",
+  "scripts": { "import": "node import.mjs" },
+  "dependencies": { "@duckdb/node-api": "2.0.1-r.2", "dotenv": "^16.6.1" }
+}

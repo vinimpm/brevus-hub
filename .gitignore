@@ -37,3 +37,7 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
+
+# bases abertas de leads (contem contatos: nunca versionar)
+/data/prospects/
+/scripts/prospects/node_modules/

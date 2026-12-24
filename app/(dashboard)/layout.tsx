@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Network, ListChecks, BookOpen, Play } from 'lucide-react';
+import { Network, ListChecks, BookOpen, Play, Users } from 'lucide-react';
 import { SignOutButton } from '@/components/SignOutButton';
 
 const nav = [
@@ -7,6 +7,7 @@ const nav = [
   { href: '/findings', label: 'Findings', icon: ListChecks },
   { href: '/knowledge', label: 'Knowledge', icon: BookOpen },
   { href: '/runs', label: 'Runs', icon: Play },
+  { href: '/prospects', label: 'Prospects', icon: Users },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {

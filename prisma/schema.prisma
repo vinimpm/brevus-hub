@@ -182,3 +182,73 @@ model IngestionState {
 
   @@map("ingestion_state")
 }
+
+// ---------------------------------------------------------------------------
+// Prospects: captação de prestadores a partir de bases abertas.
+// ATENÇÃO: contém dado de contato. NENHUMA tool de agente pode ler estas
+// tabelas (só totais agregados). Ver docs/PROSPECTS.md.
+// ---------------------------------------------------------------------------
+
+// Índice de busca, descartável: recriado inteiro a cada carga
+// (scripts/prospects/import.mjs). Não guardar estado aqui.
+model PlaceIndex {
+  sourceKey    String   @id // "overture:<id>" | "receita:<cnpj>"
+  sources      String[] // bases em que o negócio foi encontrado
+  name         String
+  cnpj         String?  // só Receita
+  cpf          String?  // titular do MEI (Receita). Uso interno: nunca em e-mail, exportação ou agente
+  category     String   // barbearia | manicure | cabelo | salao | estetica | indefinido
+  email        String?
+  phone        String?  // só dígitos, com DDD
+  social       String?
+  website      String?
+  address      String?
+  neighborhood String?
+  city         String?
+  lat          Float
+  lng          Float
+  confidence   Float?   // 0 a 1, só Overture
+
+  @@index([lat, lng])
+  @@index([email])
+  @@map("place_index")
+}
+
+enum ProspectStatus {
+  NEW
+  QUEUED
+  SENT
+  REPLIED
+  CONVERTED
+  BOUNCED
+  UNSUBSCRIBED
+}
+
+// Lead salvo pelo dono. Sobrevive às recargas do PlaceIndex.
+model Prospect {
+  id           String         @id @default(cuid())
+  sourceKey    String         @unique
+  sources      String[]
+  name         String
+  cnpj         String?
+  cpf          String?        // uso interno: nunca em e-mail, exportação ou agente
+  category     String
+  email        String?        @unique
+  phone        String?
+  social       String?
+  website      String?
+  address      String?
+  neighborhood String?
+  city         String?
+  lat          Float
+  lng          Float
+  confidence   Float?
+  searchLabel  String         // região digitada na busca que trouxe o lead
+  status       ProspectStatus @default(NEW)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @default(now()) @updatedAt
+
+  @@index([status, createdAt])
+  @@index([phone])
+  @@map("prospects")
+}
