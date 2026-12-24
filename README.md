@@ -8,7 +8,7 @@ serviços externos.
 ## Stack
 - **Next.js 14** (dashboard + API) · **React Flow** (organograma)
 - **Prisma + Postgres + pgvector** (DB dedicado: agentes, runs, findings, RAG)
-- **Claude Agent SDK** (runtime hierárquico de agentes, sob ZDR)
+- **`@anthropic-ai/sdk`** (runtime hierárquico de agentes: loop de tool-use, sob ZDR)
 - **Embeddings self-hosted** (`@xenova/transformers` / Ollama)
 - **BullMQ + Redis** (fila de execuções) · **Resend** + baileys (entrega)
 

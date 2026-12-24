@@ -5,7 +5,7 @@ import type { ToolContext } from '@/hub/tools/types';
 
 // Preços aproximados (USD por 1M tokens) — ajuste conforme a tabela vigente.
 const PRICING: Record<string, { in: number; out: number }> = {
-  'claude-opus-4-8': { in: 15, out: 75 },
+  'claude-opus-4-8': { in: 5, out: 25 },
   'claude-sonnet-4-6': { in: 3, out: 15 },
   'claude-haiku-4-5-20251001': { in: 1, out: 5 },
 };
@@ -77,7 +77,7 @@ export async function runAgent(runId: string, depth = 0): Promise<RunResult> {
   }
   // web_search nativa (server-tool da Anthropic), se permitida.
   if (agent.allowedTools.includes('web_search')) {
-    tools.push({ type: 'web_search_20250305', name: 'web_search', max_uses: 5 } as unknown as Anthropic.Tool);
+    tools.push({ type: 'web_search_20260209', name: 'web_search', max_uses: 5 } as unknown as Anthropic.Tool);
   }
   // Delegação: se o agente tem filhos e ainda há profundidade, expõe a tool.
   const canDelegate = agent.children.length > 0 && depth < MAX_DELEGATION_DEPTH;
