@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 422 });
   }
-  const { query, ...filters } = parsed.data;
+  const { query, page, ...filters } = parsed.data;
 
   try {
     const area = await geocode(query);
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
         { status: 404 },
       );
     }
-    return NextResponse.json(await searchLeads(area, filters));
+    return NextResponse.json(await searchLeads(area, filters, page));
   } catch (e) {
     if (e instanceof GeocodeError) return NextResponse.json({ error: e.message }, { status: 502 });
     throw e;

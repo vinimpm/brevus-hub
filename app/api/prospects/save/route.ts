@@ -5,7 +5,7 @@ import { saveSchema } from '@/lib/prospects/schemas';
 
 export const dynamic = 'force-dynamic';
 
-// "Salvar todos": grava o resultado inteiro da busca, não só o que está na tela.
+// Grava os leads marcados (sourceKeys) ou o resultado inteiro da busca.
 export async function POST(req: NextRequest) {
   if (!(await isAuthed())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -14,6 +14,6 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 422 });
   }
-  const { area, ...filters } = parsed.data;
-  return NextResponse.json({ saved: await saveLeads(area, filters) });
+  const { area, sourceKeys, ...filters } = parsed.data;
+  return NextResponse.json({ saved: await saveLeads(area, filters, sourceKeys) });
 }

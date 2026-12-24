@@ -1,6 +1,18 @@
 # Prospects: captação de prestadores
 
-Tela em `/prospects`: digite uma região ou endereço, veja os leads e grave todos com "Salvar todos".
+Tela em `/prospects`, sempre com escolha manual:
+1. **Buscar:** digite uma região ou endereço e marque quem interessa ("Salvar selecionados") ou salve tudo.
+2. **Salvos:** marque quem vai receber (até 20 por envio) e clique em "Revisar e-mails".
+3. **Revisar:** veja o e-mail de cada um, remova quem não quiser e envie um teste para si mesmo.
+4. **Enviar:** só funciona com `PROSPECTS_SEND_ENABLED="true"`, a ligar depois do app publicado.
+
+## Envio
+- **Teste:** vai sempre para `HUB_OWNER_EMAIL`. Não muda o status do lead.
+- **Real:** só para leads "Novo", sem descadastro e com domínio que recebe e-mail. Máximo por dia em
+  `PROSPECTS_DAILY_LIMIT`. Lead em "Envio em andamento" por muito tempo indica queda no meio do envio: não é
+  reenviado sozinho, para não repetir.
+- **SMTP:** no Railway, só no plano Pro. Confira se o provedor aceita e-mail de prospecção.
+- **Antes de ligar o envio real:** falta excluir quem já tem conta na Brevus.
 
 ## Fontes
 | Fonte | Traz | Licença |

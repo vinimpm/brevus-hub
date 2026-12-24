@@ -247,8 +247,33 @@ model Prospect {
   status       ProspectStatus @default(NEW)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @default(now()) @updatedAt
+  sends        ProspectSend[]
 
   @@index([status, createdAt])
   @@index([phone])
   @@map("prospects")
+}
+
+// Histórico de cada e-mail que saiu, inclusive testes (que vão só para o dono).
+model ProspectSend {
+  id         String   @id @default(cuid())
+  prospectId String
+  prospect   Prospect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+  message    String   // A | B
+  test       Boolean
+  ok         Boolean
+  error      String?
+  createdAt  DateTime @default(now())
+
+  @@index([test, ok, createdAt])
+  @@index([prospectId])
+  @@map("prospect_sends")
+}
+
+// Quem pediu para não receber. Só o hash: vale mesmo se o lead for apagado.
+model ProspectSuppression {
+  emailHash String   @id
+  createdAt DateTime @default(now())
+
+  @@map("prospect_suppressions")
 }

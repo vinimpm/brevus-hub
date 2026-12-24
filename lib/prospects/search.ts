@@ -25,7 +25,7 @@ function matches(area: SearchArea, f: SearchFilters) {
     ) m WHERE m."distanceKm" <= ${f.radiusKm}::float8`;
 }
 
-export async function searchLeads(area: SearchArea, f: SearchFilters): Promise<SearchResult> {
+export async function searchLeads(area: SearchArea, f: SearchFilters, page = 0): Promise<SearchResult> {
   const [totals, leads] = await Promise.all([
     prisma.$queryRaw<{ total: number; withEmail: number; alreadySaved: number }[]>`
       SELECT count(*)::int AS total, count(email)::int AS "withEmail",
@@ -36,20 +36,21 @@ export async function searchLeads(area: SearchArea, f: SearchFilters): Promise<S
       SELECT "sourceKey", sources, name, cnpj, category, email, phone, social, website, address,
              neighborhood, city, confidence, "distanceKm", saved
       FROM (${matches(area, f)}) t
-      ORDER BY saved, confidence DESC NULLS LAST, "distanceKm", "sourceKey"
-      LIMIT ${PAGE_SIZE}`,
+      ORDER BY confidence DESC NULLS LAST, "distanceKm", "sourceKey"
+      LIMIT ${PAGE_SIZE} OFFSET ${page * PAGE_SIZE}`,
   ]);
   return { area, ...totals[0], leads };
 }
 
-/** Salva de uma vez tudo o que a busca encontra. Devolve quantos eram novos. */
-export async function saveLeads(area: SearchArea, f: SearchFilters): Promise<number> {
+/** Salva os leads marcados ou, sem marcação, tudo o que a busca encontra. Devolve quantos eram novos. */
+export async function saveLeads(area: SearchArea, f: SearchFilters, sourceKeys?: string[]): Promise<number> {
   return prisma.$executeRaw`
     INSERT INTO prospects (id, "sourceKey", sources, name, cnpj, cpf, category, email, phone, social, website,
       address, neighborhood, city, lat, lng, confidence, "searchLabel")
     SELECT gen_random_uuid()::text, "sourceKey", sources, name, cnpj, cpf, category, email, phone, social, website,
       address, neighborhood, city, lat, lng, confidence, ${area.label}
-    FROM (${matches(area, f)}) t WHERE NOT saved
+    FROM (${matches(area, f)}) t
+    WHERE NOT saved AND (${!sourceKeys}::boolean OR "sourceKey" = ANY(${sourceKeys ?? []}::text[]))
     ON CONFLICT DO NOTHING`;
 }
 
