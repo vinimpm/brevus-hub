@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Loader2, Save, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
-  CATEGORIES, CATEGORY_KEYS, DEFAULT_RADIUS_KM, MAX_RADIUS_KM, SOURCE_LABEL,
+  CATEGORIES, DEFAULT_RADIUS_KM, MAX_RADIUS_KM, SEGMENTS, SOURCE_LABEL,
   type Category, type SearchResult,
 } from '@/lib/prospects/types';
 import { ProspectsPager } from './ProspectsPager';
@@ -39,6 +39,14 @@ export function ProspectsView() {
       ...f,
       categories: f.categories.includes(c) ? f.categories.filter((x) => x !== c) : [...f.categories, c],
     }));
+  }
+
+  // Marca o segmento inteiro; se já estiver todo marcado, desmarca.
+  function toggleSegment(cats: Category[]) {
+    setFilters((f) => {
+      const others = f.categories.filter((c) => !cats.includes(c));
+      return { ...f, categories: cats.every((c) => f.categories.includes(c)) ? others : [...others, ...cats] };
+    });
   }
 
   async function runSearch(q: string, f: Filters, page: number) {
@@ -149,24 +157,37 @@ export function ProspectsView() {
                 Buscar
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              {CATEGORY_KEYS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-pressed={filters.categories.includes(c)}
-                  onClick={() => toggleCategory(c)}
-                  className={cn(
-                    'rounded-full border px-3 py-1',
-                    filters.categories.includes(c)
-                      ? 'border-brevus-cyan/60 bg-brevus-cyan/10 text-white'
-                      : 'border-white/10 text-white/50 hover:text-white',
-                  )}
-                >
-                  {CATEGORIES[c]}
-                </button>
+            <div className="space-y-2 text-xs">
+              {SEGMENTS.map((s) => (
+                <div key={s.label} role="group" aria-label={s.label} className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    title="Marcar ou desmarcar todo o segmento"
+                    aria-pressed={s.categories.every((c) => filters.categories.includes(c))}
+                    onClick={() => toggleSegment(s.categories)}
+                    className="w-36 text-left font-medium text-white/70 hover:text-white hover:underline"
+                  >
+                    {s.label}
+                  </button>
+                  {s.categories.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-pressed={filters.categories.includes(c)}
+                      onClick={() => toggleCategory(c)}
+                      className={cn(
+                        'rounded-full border px-3 py-1',
+                        filters.categories.includes(c)
+                          ? 'border-brevus-cyan/60 bg-brevus-cyan/10 text-white'
+                          : 'border-white/10 text-white/50 hover:text-white',
+                      )}
+                    >
+                      {CATEGORIES[c]}
+                    </button>
+                  ))}
+                </div>
               ))}
-              <label className="ml-auto flex items-center gap-2 text-white/70">
+              <label className="flex w-fit items-center gap-2 text-white/70">
                 <input
                   type="checkbox"
                   checked={filters.onlyWithEmail}

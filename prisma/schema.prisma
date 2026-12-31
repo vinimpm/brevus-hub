@@ -197,7 +197,7 @@ model PlaceIndex {
   name         String
   cnpj         String?  // só Receita
   cpf          String?  // titular do MEI (Receita). Uso interno: nunca em e-mail, exportação ou agente
-  category     String   // barbearia | manicure | cabelo | salao | estetica | indefinido
+  category     String   // chaves de CATEGORIES em lib/prospects/types.ts
   email        String?
   phone        String?  // só dígitos, com DDD
   social       String?

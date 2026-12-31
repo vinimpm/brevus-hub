@@ -7,10 +7,35 @@ export const CATEGORIES = {
   salao: 'Salão de beleza',
   estetica: 'Estética',
   indefinido: 'Não identificado',
+  pedreiro: 'Pedreiro',
+  pintura: 'Pintura',
+  eletrica: 'Elétrica e hidráulica',
+  chaveiro: 'Chaveiro',
+  arquiteto: 'Arquitetura e interiores',
+  engenheiro: 'Engenharia',
+  reformas: 'Reformas em geral',
+  diarista: 'Diarista e limpeza',
+  baba: 'Babá',
+  cozinheiro: 'Cozinheiro',
+  fisioterapia: 'Fisioterapia',
+  nutricao: 'Nutrição',
+  psicologia: 'Psicologia',
+  psiquiatria: 'Psiquiatria',
 } as const;
 
 export type Category = keyof typeof CATEGORIES;
 export const CATEGORY_KEYS = Object.keys(CATEGORIES) as [Category, ...Category[]];
+
+// Mesmos nomes das categorias do site.
+export const SEGMENTS: { label: string; categories: Category[] }[] = [
+  { label: 'Beleza', categories: ['barbearia', 'manicure', 'cabelo', 'salao', 'estetica', 'indefinido'] },
+  {
+    label: 'Reformas e Reparos',
+    categories: ['pedreiro', 'pintura', 'eletrica', 'chaveiro', 'arquiteto', 'engenheiro', 'reformas'],
+  },
+  { label: 'Serviços Domésticos', categories: ['diarista', 'baba', 'cozinheiro'] },
+  { label: 'Saúde', categories: ['fisioterapia', 'nutricao', 'psicologia', 'psiquiatria'] },
+];
 
 export const SOURCE_LABEL: Record<string, string> = { overture: 'Overture', receita: 'Receita' };
 

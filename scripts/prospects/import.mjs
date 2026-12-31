@@ -1,4 +1,4 @@
-// Carga dos leads de beleza da Grande São Paulo no place_index do hub.
+// Carga dos leads de prestadores (beleza, reformas, domésticos e saúde) da Grande São Paulo no place_index do hub.
 //
 //   cd scripts/prospects && npm install
 //   npm run import -- baixar      baixa as bases para data/prospects (cache local)
@@ -33,6 +33,63 @@ const MUNICIPIOS = [
   'SUZANO', 'TABOAO DA SERRA', 'VARGEM GRANDE PAULISTA',
 ];
 
+// O que entra em cada segmento, por base. As categorias precisam existir em
+// lib/prospects/types.ts. Código com null só entra se o nome confirmar (regex de
+// nome): são atividades amplas, como consultório médico.
+const SEGMENTOS = [
+  { // Beleza
+    nome: {
+      barbearia: 'barbea|barber|barbe[ai]r|navalha',
+      manicure: 'manicur|esmalt|\\bnails?\\b|\\bunhas?\\b|pedicur',
+      cabelo: 'cabel|\\bhair|coiffeur|trancas',
+      estetica: 'estetic|sobrancel|depil|\\bcilios|massag|\\bspa\\b|\\bskin',
+    },
+    receita: { 9602501: 'indefinido', 9602502: 'estetica' },
+    overture: {
+      barber: 'barbearia', nail_salon: 'manicure', hair_salon: 'cabelo', hair_stylist: 'cabelo',
+      hair_extensions: 'cabelo', beauty_salon: 'salao', skin_care_and_makeup: 'estetica', makeup_artist: 'estetica',
+      laser_hair_removal: 'estetica', hair_removal: 'estetica', waxing: 'estetica', threading_service: 'estetica',
+      eyebrow_service: 'estetica', eyelash_service: 'estetica',
+    },
+  },
+  { // Reformas e Reparos
+    nome: {
+      chaveiro: '\\bchaveir',
+      arquiteto: 'arquitet|\\binteriores\\b',
+      eletrica: 'eletricist|eletrica|encanador|hidraulic',
+      pintura: '\\bpint(or|ura)',
+      engenheiro: 'engenh',
+    },
+    receita: {
+      4399103: 'pedreiro', 4330404: 'pintura', 4321500: 'eletrica', 4322301: 'eletrica', 9529102: 'chaveiro',
+      7111100: 'arquiteto', 7410202: 'arquiteto', 7112000: 'engenheiro', 4330401: 'reformas', 4330402: 'reformas',
+      4330403: 'reformas', 4330405: 'reformas', 4330499: 'reformas',
+    },
+    overture: {
+      masonry_concrete: 'pedreiro', painting: null, electrician: 'eletrica', plumbing: 'eletrica',
+      key_and_locksmith: 'chaveiro', architectural_designer: 'arquiteto', architect: 'arquiteto',
+      interior_design: 'arquiteto', engineering_service: 'engenheiro', structural_engineer: 'engenheiro',
+      civil_engineer: 'engenheiro', contractor: 'reformas', handyman: 'reformas', home_service: null,
+      building_or_construction_service: null, altering_and_remodeling_contractor: 'reformas',
+      bathroom_remodeling: 'reformas', flooring_contractor: 'reformas', roofing: 'reformas',
+    },
+  },
+  { // Serviços Domésticos
+    nome: { baba: '\\bbabas?\\b|baby.?sitter', cozinheiro: 'cozinheir|personal chef', diarista: 'diarista|faxin' },
+    receita: { 8121400: 'diarista', 9700500: 'diarista' },
+    overture: { home_cleaning: 'diarista', cleaning_service: 'diarista', nanny_service: 'baba', personal_chef: 'cozinheiro', home_service: null },
+  },
+  { // Saúde
+    nome: { psiquiatria: 'psiquiatr', fisioterapia: 'fisioterap', nutricao: '\\bnutri', psicologia: 'psicolog|psicanal|psicoterap' },
+    receita: { 8650004: 'fisioterapia', 8650002: 'nutricao', 8650003: 'psicologia', 8630503: null },
+    overture: {
+      physical_therapy: 'fisioterapia', nutrition_service: 'nutricao', psychology: 'psicologia',
+      psychotherapy: 'psicologia', psychiatry: 'psiquiatria', counseling: null, health_care: null, doctors_office: null,
+    },
+  },
+];
+const lista = (v) => v.map((x) => `'${x}'`).join(',');
+
 const abrir = async (arquivo) => {
   const c = await (await DuckDBInstance.create(arquivo)).connect();
   return { run: (s) => c.run(s), q: async (s) => (await c.runAndReadAll(s)).getRowObjectsJson() };
@@ -59,7 +116,7 @@ async function baixarReceita() {
   await db.run(`CREATE TABLE est AS
     SELECT e.*, m.descricao AS cidade FROM '${HF}/estabelecimentos/*.parquet' e
     JOIN '${HF}/municipios/municipios.parquet' m ON m.codigo = e.municipio
-    WHERE e.uf = 'SP' AND e.situacao_cadastral = '02' AND e.cnae_fiscal_principal IN ('9602501','9602502')
+    WHERE e.uf = 'SP' AND e.situacao_cadastral = '02' AND e.cnae_fiscal_principal IN (${lista(SEGMENTOS.flatMap((s) => Object.keys(s.receita)))})
       AND m.descricao IN (${MUNICIPIOS.map((m) => `'${m}'`).join(',')})`);
   // A razão social de MEI traz o CPF do titular. Ele vai para uma coluna própria
   // e o nome fica limpo, para o CPF nunca sair em uma mensagem.
@@ -78,6 +135,10 @@ async function baixarReceita() {
 const EMAIL_OK = "regexp_full_match(email, '[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}')";
 const limparEmail = (c) => `lower(trim(${c}))`;
 
+// Tira CPF (com ou sem pontuação) e telefone que vieram dentro do nome.
+const CPF = '[0-9]{3}[. ]?[0-9]{3}[. ]?[0-9]{3}[-./ ]?[0-9]{2}';
+const limparNome = (c) => `trim(regexp_replace(regexp_replace(${c}, '${CPF}', '', 'g'), '[0-9]{6,}', '', 'g'), ' -/.,')`;
+
 // Fixo com 10 dígitos, celular com 11. Celular antigo (8 dígitos começando em
 // 6 a 9) ganha o 9 da frente.
 const limparFone = (c) => {
@@ -87,13 +148,13 @@ const limparFone = (c) => {
     WHEN length(${d}) = 10 THEN ${d} END`;
 };
 
-// O nome costuma ser mais específico que a categoria da base ("beauty_salon").
-const categoria = (nome, padrao) => `CASE
-  WHEN regexp_matches(lower(strip_accents(${nome})), 'barbea|barber|barbe[ai]r|navalha') THEN 'barbearia'
-  WHEN regexp_matches(lower(strip_accents(${nome})), 'manicur|esmalt|\\bnails?\\b|\\bunhas?\\b|pedicur') THEN 'manicure'
-  WHEN regexp_matches(lower(strip_accents(${nome})), 'cabel|\\bhair|coiffeur|trancas') THEN 'cabelo'
-  WHEN regexp_matches(lower(strip_accents(${nome})), 'estetic|sobrancel|depil|\\bcilios|massag|\\bspa\\b|\\bskin') THEN 'estetica'
-  ELSE ${padrao} END`;
+// Categoria do lead a partir do código da base (CNAE ou categoria do Overture).
+// O nome costuma ser mais específico, então vale primeiro. Sem categoria (código
+// com null e nome que não confirma), o negócio não entra na lista.
+const categoria = (codigo, base, nome) => `coalesce(${SEGMENTOS.map((s) => `
+  CASE WHEN ${codigo} IN (${lista(Object.keys(s[base]))}) THEN CASE
+    ${Object.entries(s.nome).map(([cat, re]) => `WHEN regexp_matches(lower(strip_accents(${nome})), '${re}') THEN '${cat}'`).join('\n    ')}
+    ${Object.entries(s[base]).map(([cod, cat]) => `WHEN ${codigo} = '${cod}' THEN ${cat ? `'${cat}'` : 'NULL'}`).join('\n    ')} END END`).join(',')})`;
 
 async function montar(db) {
   await db.run(`CREATE TEMP TABLE ov AS SELECT * FROM '${p('overture.parquet')}'`);
@@ -106,29 +167,26 @@ async function montar(db) {
   await db.run('CREATE TEMP TABLE cep5 AS SELECT substr(cep,1,5) cep, median(lat) lat, median(lng) lng FROM cep GROUP BY 1 HAVING count(*) >= 3');
 
   await db.run(`CREATE TEMP TABLE padrao AS
-    SELECT 'overture:' || id AS chave, 'overture' AS fonte, trim(nome) AS nome,
+    SELECT 'overture:' || id AS chave, 'overture' AS fonte, nullif(${limparNome('nome')}, '') AS nome,
       NULL AS cnpj, NULL AS cpf,
-      ${categoria('nome', `CASE categoria WHEN 'barber' THEN 'barbearia' WHEN 'nail_salon' THEN 'manicure'
-        WHEN 'hair_salon' THEN 'cabelo' WHEN 'hair_stylist' THEN 'cabelo' WHEN 'hair_extensions' THEN 'cabelo'
-        WHEN 'beauty_salon' THEN 'salao' ELSE 'estetica' END`)} AS categoria,
+      ${categoria('categoria', 'overture', 'nome')} AS categoria,
       ${limparEmail('email')} AS email, ${limparFone('fone')} AS fone,
       -- só links http(s): estes campos viram href na tela
       CASE WHEN rede LIKE 'http%://%' THEN rede END AS rede, CASE WHEN site LIKE 'http%://%' THEN site END AS site, endereco,
       NULL AS bairro, cidade, lat, lng, confidence AS confianca
     FROM ov WHERE nome IS NOT NULL AND coalesce(operating_status, 'open') = 'open'
-      AND categoria IN ('beauty_salon','barber','hair_salon','nail_salon','hair_stylist','hair_extensions',
-        'skin_care_and_makeup','makeup_artist','laser_hair_removal','hair_removal','waxing','threading_service',
-        'eyebrow_service','eyelash_service')
+      AND categoria IN (${lista(SEGMENTOS.flatMap((s) => Object.keys(s.overture)))})
     UNION ALL BY NAME
-    SELECT 'receita:' || cnpj AS chave, 'receita' AS fonte, coalesce(nullif(fantasia, ''), razao) AS nome,
+    SELECT 'receita:' || cnpj AS chave, 'receita' AS fonte, coalesce(nullif(${limparNome('fantasia')}, ''), razao) AS nome,
       cnpj, cpf,
-      ${categoria("coalesce(fantasia, '') || ' ' || coalesce(razao, '')", "CASE cnae WHEN '9602502' THEN 'estetica' ELSE 'indefinido' END")} AS categoria,
+      ${categoria('cnae', 'receita', "coalesce(fantasia, '') || ' ' || coalesce(razao, '')")} AS categoria,
       ${limparEmail('email')} AS email, ${limparFone('fone')} AS fone, NULL AS rede, NULL AS site, endereco,
       bairro, cidade, coalesce(cep8.lat, cep5.lat) AS lat, coalesce(cep8.lng, cep5.lng) AS lng, NULL AS confianca
     FROM '${p('receita.parquet')}' r
       LEFT JOIN cep8 ON cep8.cep = r.cep LEFT JOIN cep5 ON cep5.cep = substr(r.cep, 1, 5)
     WHERE coalesce(nullif(fantasia, ''), razao) IS NOT NULL`);
 
+  await db.run('DELETE FROM padrao WHERE categoria IS NULL OR nome IS NULL');
   await db.run(`UPDATE padrao SET email = NULL WHERE email IS NOT NULL AND NOT ${EMAIL_OK}`);
   // E-mail ou telefone em 3+ negócios da mesma base costuma ser do contador.
   for (const campo of ['email', 'fone']) {
@@ -155,10 +213,10 @@ async function montar(db) {
 async function resumo(db) {
   const [r] = await db.q(`SELECT (SELECT count(*) FROM padrao) lidos, (SELECT count(*) FROM padrao WHERE lat IS NULL) sem_local,
     count(*) finais, count(email) com_email, count(DISTINCT email) emails_unicos, count(fone) com_fone,
-    count(cnpj) com_cnpj, count(cpf) com_cpf, count(*) FILTER (len(fontes) = 2) nas_duas, count(*) FILTER (regexp_matches(nome, '[0-9]{11}')) nome_com_cpf FROM final`);
+    count(cnpj) com_cnpj, count(cpf) com_cpf, count(*) FILTER (len(fontes) = 2) nas_duas, count(*) FILTER (regexp_matches(nome, '${CPF}')) nome_com_cpf FROM final`);
   console.log(r);
   console.table(await db.q('SELECT array_to_string(fontes, \'+\') fontes, categoria, count(*) n, count(email) email FROM final GROUP BY 1,2 ORDER BY 1,3 DESC'));
-  if (Number(r.nome_com_cpf) > 0) throw new Error('Há nomes com 11 dígitos (CPF deve ficar só na coluna própria). Carga interrompida.');
+  if (Number(r.nome_com_cpf) > 0) throw new Error('Há nomes com formato de CPF (CPF deve ficar só na coluna própria). Carga interrompida.');
   if (r.com_email !== r.emails_unicos) throw new Error('Há e-mails repetidos na lista final.');
 }
 

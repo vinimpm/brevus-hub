@@ -22,6 +22,18 @@ Tela em `/prospects`, sempre com escolha manual:
 
 Google Maps não é usado: os termos proíbem extrair e guardar os dados.
 
+## Segmentos
+| Segmento | Categorias |
+|---|---|
+| Beleza | Barbearia, manicure, cabelo, salão, estética, não identificado |
+| Reformas e Reparos | Pedreiro, pintura, elétrica e hidráulica, chaveiro, arquitetura, engenharia, reformas em geral |
+| Serviços Domésticos | Diarista e limpeza, babá, cozinheiro |
+| Saúde | Fisioterapia, nutrição, psicologia, psiquiatria |
+
+Para incluir uma atividade: `SEGMENTOS` em `scripts/prospects/import.mjs` (CNAE e categoria do Overture) e
+`CATEGORIES`/`SEGMENTS` em `lib/prospects/types.ts`. CNAE novo exige `baixar receita` de novo.
+Babá e cozinheiro só vêm do Overture: a Receita não tem atividade própria para eles. Construtoras e dentistas ficam fora.
+
 ## Atualizar a base (uma vez por mês)
 ```bash
 cd scripts/prospects && npm install
